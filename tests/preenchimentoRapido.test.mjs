@@ -2,7 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { preencherDoTexto, separarCursos, lerDoisCursos } from "../lib/preenchimentoRapido.js";
-import { lerMensagemWhatsApp, pareceWhatsApp } from "../lib/mensagemWhatsApp.js";
+import { lerMensagemWhatsApp, pareceWhatsApp, horarioDaCarga } from "../lib/mensagemWhatsApp.js";
+import { acharNoCatalogo, corrigirCurso } from "../lib/catalogoCursos.js";
 
 const LOCAIS_ATIBAIA = [
   { nome: "Jéssica", endereco: "Estação Maracanã – Rua João Netto, 405, Jardim Maracanã, Atibaia" },
@@ -102,4 +103,39 @@ test("mensagens copiadas do WhatsApp", () => {
 
 test("o texto do jardineiro não é confundido com WhatsApp", () => {
   assert.equal(pareceWhatsApp("- dias 02, 03, 04 e 05 dezembro\njardineiro: implantação do jardim no Maracanã"), false);
+});
+
+test("pedido com saudação, \"Data de <curso>\" e carga horária de 12h", () => {
+  const texto = "Bom dia \nData de animais peconhentos \nFaz por favor \nContato nosso \nLocal posto de monta\nCarga horária 12 hrs \n\n\n";
+  assert.ok(pareceWhatsApp(texto));
+  assert.deepEqual(lerMensagemWhatsApp(texto, LOCAIS_BRAGANCA), {
+    curso: "Animais peconhentos",
+    contatoSindicato: true,
+    local: "Posto de monta",
+    cargaHoraria: 12,
+    horario: "1º dia das 8h às 12h e das 13h às 17h; 2º dia das 8h às 12h",
+  });
+});
+
+test("carga horária vira o horário de cada dia", () => {
+  assert.equal(horarioDaCarga(8), "das 8h às 12h e das 13h às 17h");
+  assert.equal(horarioDaCarga(16), "das 8h às 12h e das 13h às 17h");
+  assert.equal(horarioDaCarga(4), "das 8h às 12h");
+  assert.equal(horarioDaCarga(20), "1º e 2º dia das 8h às 12h e das 13h às 17h; 3º dia das 8h às 12h");
+  assert.equal(horarioDaCarga(30), "1º ao 3º dia das 8h às 12h e das 13h às 17h; 4º dia das 8h às 12h e das 13h às 15h");
+});
+
+test("nome do curso com a grafia do catálogo", () => {
+  assert.equal(acharNoCatalogo("animais peconhentos").titulo, "Animais peçonhentos, espécies, prevenção de acidentes e primeiros socorros");
+  assert.equal(acharNoCatalogo("PROCESSAMENTO CARNE DE AVES").titulo, "Processamento caseiro de carne de aves");
+  assert.equal(acharNoCatalogo("primeiros socorros").titulo, "Primeiros socorros");
+  // Mais de um título possível, ou nenhum: fica como veio.
+  assert.equal(acharNoCatalogo("jardineiro"), null);
+  assert.equal(acharNoCatalogo("inseminação artificial"), null);
+  assert.equal(acharNoCatalogo("processamento caseiro de carne bovina"), null);
+  assert.deepEqual(corrigirCurso({ curso: "Artesanato em argila", descricao: "utilitarios e decorativos" }, { comDescricao: true }), {
+    curso: "Artesanato em argila",
+    descricao: "Utilitários e decorativos",
+    horas: 36,
+  });
 });

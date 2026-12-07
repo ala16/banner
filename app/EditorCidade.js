@@ -11,6 +11,7 @@ import { PARCEIROS } from "@/lib/parceiros";
 import { CHAVE_REUTILIZAR, nomesCursos } from "@/lib/cidades";
 import { lerDoisCursos, preencherDoTexto, separarCursos } from "@/lib/preenchimentoRapido";
 import { lerMensagemWhatsApp, pareceWhatsApp } from "@/lib/mensagemWhatsApp";
+import { corrigirCurso } from "@/lib/catalogoCursos";
 
 const NOMES_CAMPOS = {
   curso: "curso",
@@ -33,11 +34,24 @@ const NOMES_CAMPOS = {
 function lerCurso(modelo, texto, locais) {
   if (pareceWhatsApp(texto)) return camposDoModelo(modelo, lerMensagemWhatsApp(texto, locais));
   const dois = modelo.campos.doisCursos && lerDoisCursos(texto, locais);
-  if (dois) return dois;
+  if (dois) {
+    for (const campo of ["curso", "curso2"]) {
+      const corrigido = corrigirCurso({ curso: dois[campo] });
+      if (corrigido) dois[campo] = corrigido.curso;
+    }
+    return dois;
+  }
   return camposDoModelo(modelo, preencherDoTexto(texto, locais));
 }
 
 function camposDoModelo(modelo, achados) {
+  // Nome do curso com a grafia do catálogo do SENAR ("animais peconhentos" -> título oficial).
+  const corrigido = corrigirCurso(achados, { comDescricao: Boolean(modelo.campos.descricao) });
+  if (corrigido) {
+    achados.curso = corrigido.curso;
+    if (corrigido.descricao) achados.descricao = corrigido.descricao;
+  }
+  delete achados.cargaHoraria;
   // "CONTATO NOSSO": telefones padrão do sindicato.
   if (achados.contatoSindicato) {
     for (const nome of (modelo.telefones || [{ nome: "telefone" }]).map((t) => t.nome)) achados[nome] = modelo.padrao[nome];
