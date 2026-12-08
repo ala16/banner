@@ -1,6 +1,7 @@
 import "./globals.css";
 import Script from "next/script";
 import { montserrat } from "./fonts";
+import { RedeSites } from "./RedeSites";
 
 export const metadata = {
   title: "SENAR Banners",
@@ -17,6 +18,7 @@ export default function RootLayout({ children }) {
         {/* Carrossel de ofertas da Shopee (achadinhos.tv.br/vitrine-shopee.js) */}
         <div id="vitrine-shopee" />
         <Script src="https://www.achadinhos.tv.br/vitrine-shopee.js" data-site="banner" strategy="afterInteractive" />
+        <RedeSites />
       </body>
     </html>
   );
